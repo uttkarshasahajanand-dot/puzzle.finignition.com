@@ -13,7 +13,7 @@ Also: games (6), blog (10 posts), sign-up, FAQ, rules, contact, partner and lega
 
 ## Ads
 
-Publisher `ca-pub-23395801516`. The unit codes are in `AD_UNITS` in `build/build.py`; `site/ads.txt` is filled in.
+Publisher `ca-pub-3425709319024255`. The unit codes are in `AD_UNITS` in `build/build.py`; `site/ads.txt` is filled in.
 
 | Unit | Slot | Where |
 |---|---|---|

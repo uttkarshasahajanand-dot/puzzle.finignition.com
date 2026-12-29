@@ -86,7 +86,7 @@ def rebrand(t):
 
 DROP_SCRIPTS = ("AW-17257662048", "loadAdSense", "window.adBreak = window.adBreak ||", "loadAnalytics",
                 "firebase-messaging-sw", "window.adsenseClientId")
-PUB = "ca-pub-23395801516"
+PUB = "ca-pub-3425709319024255"
 # name: (slot id, fixed 300x250?)
 AD_UNITS = {"bfg_quiz_home": ("8260382248", False), "bfg_quiz_start": ("3023533286", True),
             "bfg_top": ("6947300571", False), "bfg_result": ("3008055566", True),
