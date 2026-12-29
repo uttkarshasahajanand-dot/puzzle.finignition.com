@@ -141,7 +141,7 @@ def place_ads(rel, text):
 HEAD_SCRIPTS = (LOADER +
                 '<script src="/js/site-config.js"></script>\n'
                 '<script src="/js/mock-api.js"></script>\n'
-                '<script src="/js/ads.js"></script>\n')
+                '<script src="/js/ads.js?v=2"></script>\n')
 
 
 def clean(t):
@@ -165,6 +165,7 @@ def clean(t):
     t = t.replace("ca-pub-3550495048419194", "")
     t = re.sub(r'<link rel="(?:preconnect|dns-prefetch)" href="(?:https:)?//(?:pagead2|tpc)\.googlesyndication\.com"[^>]*>', "", t)
     t = re.sub(r'<script src="[^"]*performance-core\.js[^"]*"[^>]*></script>', "", t)
+    t = t.replace("quiz-client.min.js?v=4.1", "quiz-client.min.js?v=4.2")
     t = t.replace("<head>", "<head>\n" + HEAD_SCRIPTS, 1)
     t = rebrand(t)
     return re.sub(r'href="(?:https://%s)?/oauth/google"' % re.escape(DOMAIN),
@@ -253,10 +254,9 @@ write("data/quiz-cards.json", json.dumps({"html": clean(more_html).replace('<hea
 for f in glob.glob(os.path.join(HERE, "js/*.js")):
     shutil.copy(f, os.path.join(OUT, "js", os.path.basename(f)))
 for f in glob.glob(os.path.join(OUT, "**/*"), recursive=True):
-    own = os.path.basename(f) in ("mock-api.js", "ads.js", "site-config.js", "game-interstitial-ads.min.js")
+    own = os.path.basename(f) in ("mock-api.js", "ads.js", "site-config.js", "game-interstitial-ads.min.js", "quiz-client.min.js")
     if os.path.isfile(f) and f.endswith((".js", ".css")) and "bootstrap" not in f and not own:
         t = read(f).replace("ca-pub-3550495048419194", "")
-        t = t.replace("w=f>1&&(f-1)%5==0", "w=f>1")  # rewarded-ad popup after every answer, not every 5th
         write(os.path.relpath(f, OUT), rebrand(t))
 write("ads.txt", "google.com, %s, DIRECT, f08c47fec0942fa0\n" % ADS_TXT_PUB)
 os.remove(os.path.join(OUT, "js/performance-core.js"))
