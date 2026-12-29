@@ -16,6 +16,7 @@
   }
 
   var cards;
+  var tokens = {}, issued = 0; // one credit for each ad
   function loadMore(url) {
     cards = cards || realFetch("/data/quiz-cards.json").then(function (r) { return r.json(); }).then(function (d) {
       var box = document.createElement("div");
@@ -71,8 +72,16 @@
     var reward = window.SITE_CONFIG.rewardCoins, m;
 
     if (path === "/home/load-more") return loadMore(url);
-    if (path === "/reward-ads/intents") return reply({ success: true, token: String(Date.now()), amount: reward });
-    if (path === "/award-coins") return reply({ success: true, amount: reward, new_balance: setCoins(coins() + reward) });
+    if (path === "/reward-ads/intents") {
+      var token = Date.now() + "-" + (++issued);
+      tokens[token] = true;
+      return reply({ success: true, token: token, amount: reward });
+    }
+    if (path === "/award-coins") {
+      if (!tokens[body.token]) return reply({ success: false, message: "This reward was already added." });
+      delete tokens[body.token];
+      return reply({ success: true, amount: reward, new_balance: setCoins(coins() + reward) });
+    }
     if (path === "/intro/persist-coins") {
       var badge = document.querySelector(".coin-badge-amount");
       if (badge) badge.textContent = +body.amount || 0;

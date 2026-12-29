@@ -1,4 +1,4 @@
-"""Build the static BrainFunGames site from the saved reference pages.
+"""Build the static finignition site from the saved reference pages.
 
 usage: python -I build.py <ref_dir> <out_dir>
 """
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 REF, OUT = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__))
-BRAND, DOMAIN = "BrainFunGames", "brainfungames.com"
+BRAND, DOMAIN = "finignition", "finignition.com"
 
 
 def read(p):
@@ -77,7 +77,7 @@ def rebrand(t):
     t = re.sub(r"(['\"])%s/" % re.escape(ORIGIN), r"\1/", t)
     t = re.sub(r"https://(?:www\.)?(?:twitter|facebook|instagram)\.com/%s|https://(?:www\.)?linkedin\.com/company/%s" % (OLD, OLD), "#", t)
     t = t.replace(HOST, DOMAIN).replace(APEX, DOMAIN)
-    t = t.replace(OLD.upper(), BRAND.upper()).replace(OLD.capitalize(), BRAND).replace(OLD, "brainfungames")
+    t = t.replace(OLD.upper(), BRAND.upper()).replace(OLD.capitalize(), BRAND).replace(OLD, "finignition")
     # the original operator's company details must not appear as yours
     t = re.sub(r"Prince IT Solutions?", "[Your company name]", t)
     t = t.replace("Surat, Gujarat", "[Your city, state]").replace("Surat", "[Your city]")
@@ -86,7 +86,7 @@ def rebrand(t):
 
 DROP_SCRIPTS = ("AW-17257662048", "loadAdSense", "window.adBreak = window.adBreak ||", "loadAnalytics",
                 "firebase-messaging-sw", "window.adsenseClientId")
-PUB = "ca-pub-3425709319024255"
+PUB = "ca-pub-23395801516"
 # name: (slot id, fixed 300x250?)
 AD_UNITS = {"bfg_quiz_home": ("8260382248", False), "bfg_quiz_start": ("3023533286", True),
             "bfg_top": ("6947300571", False), "bfg_result": ("3008055566", True),
@@ -274,7 +274,7 @@ def mark(size):
     im = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, 511, 511), 112, fill="#8b5cf6")
-    d.text((256, 262), "BF", font=font(250), fill="#ffffff", anchor="mm")
+    d.text((256, 262), "F", font=font(300), fill="#ffffff", anchor="mm")
     d.ellipse((366, 58, 446, 138), fill="#fbbf24")
     return im.resize((size, size), Image.LANCZOS)
 
@@ -285,7 +285,7 @@ mark(180).save(os.path.join(OUT, "img/favicon/apple-touch-icon.png"))
 mark(48).save(os.path.join(OUT, "img/favicon/favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)])
 write("img/favicon/favicon.svg",
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#8b5cf6"/>'
-      '<text x="256" y="345" font-family="Arial" font-weight="700" font-size="250" fill="#fff" text-anchor="middle">BF</text>'
+      '<text x="256" y="362" font-family="Arial" font-weight="700" font-size="300" fill="#fff" text-anchor="middle">F</text>'
       '<circle cx="406" cy="98" r="40" fill="#fbbf24"/></svg>')
 seo = Image.new("RGB", (1200, 630), "#0c0a1a")
 seo.paste(mark(220), (490, 110), mark(220))

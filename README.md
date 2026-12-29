@@ -1,4 +1,4 @@
-# BrainFunGames site
+# finignition site
 
 A static website. Upload the contents of `site/` to the root of your domain.
 
@@ -13,7 +13,7 @@ Also: games (6), blog (10 posts), sign-up, FAQ, rules, contact, partner and lega
 
 ## Ads
 
-Publisher `ca-pub-3425709319024255`. The unit codes are in `AD_UNITS` in `build/build.py`; `site/ads.txt` is filled in.
+Publisher `ca-pub-23395801516`. The unit codes are in `AD_UNITS` in `build/build.py`; `site/ads.txt` is filled in.
 
 | Unit | Slot | Where |
 |---|---|---|
@@ -34,7 +34,7 @@ visitor's browser, and sign-in and forms only say they are not connected.
 ## Check before publishing
 
 - Legal, About and Contact pages: replace `[Your company name]`, `[Your city]`, and set up the
-  `@brainfungames.com` email addresses they list.
+  `@finignition.com` email addresses they list.
 - Social links point to `#`.
 - Claims such as "20M+ players" came from the original. Change them to what is true for you.
 - As on the original, the first answer option is always the correct one.
