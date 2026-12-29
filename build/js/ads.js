@@ -1,43 +1,155 @@
-// Ads. The AdSense loader and the display units are written into each page's HTML by build.py.
-// This file adds the Ad Placement API (interstitial and rewarded) and test mode on local previews.
+// Ads through Google Ad Manager (Google Publisher Tag). The display <div>s are written into each
+// page's HTML by build.py. window.adBreak() is kept as the one call the rest of the site uses for
+// rewarded and interstitial ads. Local previews request Google's sample ad units only.
 (function () {
   var C = window.SITE_CONFIG;
-  window.adsbygoogle = window.adsbygoogle || [];
-  window.adsenseClientId = C.adsenseClient;
-  window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
-  window.adConfig({ preloadAdBreaks: "on", sound: "off" });
-  // Request each display unit once, after the page is revealed: a responsive unit asked
-  // for while still hidden has no width and AdSense rejects it.
-  window.__adsenseDisplayPushed = true; // stops performance-core.js requesting them too
+  var googletag = window.googletag = window.googletag || { cmd: [] };
+  var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var SAMPLE = {
+    display: "/6355419/Travel/Europe/France/Paris",
+    interstitial: "/6355419/Travel/Europe/France/Paris",
+    rewarded: "/22639388115/rewarded_web_example"
+  };
+  function path(kind, name) { return local ? SAMPLE[kind] : "/" + C.gamNetworkCode + "/" + name; }
+
+  var reward = null;      // the rewarded request in progress
+  var game = null;        // on-demand interstitial slot
+  var gameReady = null;   // its "ready" event once an ad has loaded
+  var gameBreak = null;   // the request currently showing it
+
+  function call(o, key, arg) { if (o && o[key]) o[key](arg); }
+
+  function finishReward(status) {
+    var r = reward;
+    if (!r) return;
+    reward = null;
+    clearTimeout(r.timer);
+    if (r.slot) googletag.destroySlots([r.slot]);
+    call(r.o, "adBreakDone", { breakStatus: status });
+  }
+
+  function rewardedBreak(o) {
+    if (reward) return call(o, "adBreakDone", { breakStatus: "other" });
+    var r = reward = { o: o };
+    r.timer = setTimeout(function () { finishReward("timeout"); }, 4500);
+    googletag.cmd.push(function () {
+      if (reward !== r) return;
+      r.slot = googletag.defineOutOfPageSlot(path("rewarded", C.gamRewardedUnit),
+        googletag.enums.OutOfPageFormat.REWARDED);
+      if (!r.slot) return finishReward("notSupported");
+      r.slot.addService(googletag.pubads());
+      googletag.display(r.slot);
+    });
+  }
+
+  function defineOutOfPage(format, name) {
+    if (format === undefined) return null;
+    var slot = googletag.defineOutOfPageSlot(path("interstitial", name), format);
+    if (slot) {
+      slot.addService(googletag.pubads());
+      googletag.display(slot);
+    }
+    return slot;
+  }
+
+  // limited-access format: if Google has not enabled it for the network, it simply never fills
+  function loadGameInterstitial() {
+    game = defineOutOfPage(googletag.enums.OutOfPageFormat.GAME_MANUAL_INTERSTITIAL, C.gamGameInterstitialUnit);
+  }
+
+  function finishGame(status) {
+    var o = gameBreak;
+    gameBreak = null;
+    call(o, "afterAd");
+    call(o, "adBreakDone", { breakStatus: status });
+  }
+
+  function interstitialBreak(o) {
+    gameBreak = o;
+    if (!gameReady) return finishGame("notReady");
+    var ready = gameReady;
+    gameReady = null;
+    call(o, "beforeAd");
+    if (!ready.makeGameManualInterstitialVisible()) finishGame("other");
+  }
+
+  window.adConfig = function () {};
+  window.adBreak = function (o) {
+    if (o.type === "reward") rewardedBreak(o);
+    else interstitialBreak(o);
+  };
+  window.BFG_GAM = { interstitialReady: function () { return !!gameReady; } };
+
+  googletag.cmd.push(function () {
+    var ads = googletag.pubads();
+    ads.addEventListener("rewardedSlotReady", function (e) {
+      var r = reward;
+      if (!r || e.slot !== r.slot) return;
+      clearTimeout(r.timer);
+      call(r.o, "beforeReward", function () {
+        if (reward !== r) return;
+        call(r.o, "beforeAd");
+        e.makeRewardedVisible();
+      });
+    });
+    ads.addEventListener("rewardedSlotGranted", function (e) {
+      if (reward && e.slot === reward.slot) reward.granted = true;
+    });
+    ads.addEventListener("rewardedSlotClosed", function (e) {
+      var r = reward;
+      if (!r || e.slot !== r.slot) return;
+      call(r.o, r.granted ? "adViewed" : "adDismissed");
+      call(r.o, "afterAd");
+      finishReward(r.granted ? "viewed" : "dismissed");
+    });
+    ads.addEventListener("gameManualInterstitialSlotReady", function (e) {
+      if (e.slot === game) gameReady = e;
+    });
+    ads.addEventListener("gameManualInterstitialSlotClosed", function (e) {
+      if (e.slot !== game) return;
+      googletag.destroySlots([game]);
+      finishGame("viewed");
+      loadGameInterstitial();
+    });
+    ads.addEventListener("slotRenderEnded", function (e) {
+      if (!e.isEmpty) return;
+      if (reward && e.slot === reward.slot) return finishReward("noAdPreloaded");
+      var box = document.getElementById(e.slot.getSlotElementId());
+      if (box && box.hasAttribute("data-gam-unit")) box.parentNode.style.display = "none";
+    });
+    googletag.enableServices();
+    // the standard web interstitial: Ad Manager shows it by itself when a link is followed
+    defineOutOfPage(googletag.enums.OutOfPageFormat.INTERSTITIAL, C.gamInterstitialUnit);
+    loadGameInterstitial();
+  });
+
+  // Request each display unit once, after the page is revealed, so its width is known.
+  function showUnit(box, index) {
+    var fixed = box.hasAttribute("data-gam-fixed");
+    var width = box.parentNode.offsetWidth || Math.min(window.innerWidth, 420);
+    var sizes = fixed ? [[300, 250]] : [[728, 90], [468, 60], [336, 280], [300, 250], [320, 100], [320, 50]]
+      .filter(function (size) { return size[0] <= width; });
+    box.id = "gam-unit-" + index;
+    googletag.cmd.push(function () {
+      var slot = googletag.defineSlot(path("display", C.gamDisplayUnits[box.getAttribute("data-gam-unit")]), sizes, box.id);
+      if (!slot) return;
+      slot.addService(googletag.pubads());
+      googletag.display(slot);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
-    var units = document.querySelectorAll("ins.adsbygoogle[data-ad-slot]");
+    var units = document.querySelectorAll("[data-gam-unit]");
     var started = Date.now();
     (function wait() {
       var visible = Array.prototype.every.call(units, function (u) { return u.parentNode.offsetWidth > 0; });
       if (document.documentElement.classList.contains("app-ready") && visible || Date.now() - started > 4000) {
-        units.forEach(function () { window.adsbygoogle.push({}); });
+        units.forEach(showUnit);
       } else {
         setTimeout(wait, 50);
       }
     })();
   });
-
-  var loader = document.querySelector('script[src*="adsbygoogle.js"]');
-  var ready = function () {
-    window.__adsenseReady = true;
-    window.dispatchEvent(new Event("adsense-ready"));
-  };
-  if (loader) loader.addEventListener("load", ready);
-
-  // never request live ads from a local preview
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
-    if (loader) loader.setAttribute("data-adbreak-test", "on");
-    new MutationObserver(function () {
-      document.querySelectorAll("ins.adsbygoogle:not([data-adtest])").forEach(function (ins) {
-        ins.setAttribute("data-adtest", "on");
-      });
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  }
 
   if (C.analyticsId || C.googleAdsId) {
     window.dataLayer = window.dataLayer || [];
@@ -147,6 +259,9 @@
     store.setItem("bfg_clicks", String(count));
     var type = adFor(count);
     if (!type) return;
+    // no on-demand interstitial loaded: let the click through untouched, so that Ad Manager's
+    // own interstitial can still appear on a link
+    if (type === "interstitial" && !window.BFG_GAM.interstitialReady()) return;
 
     // show the ad first, then carry out what was clicked
     hold();

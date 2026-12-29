@@ -13,18 +13,18 @@ Also: games (6), blog (10 posts), sign-up, FAQ, rules, contact, partner and lega
 
 ## Ads
 
-Publisher `ca-pub-3425709319024255`. The unit codes are in `AD_UNITS` in `build/build.py`; `site/ads.txt` is filled in.
+Google Ad Manager, network code `23395801516`. The ad unit codes are set in `build/js/site-config.js`.
 
-| Unit | Slot | Where |
+| Ad unit code | Format | Where |
 |---|---|---|
-| bfg_top | 6947300571 | Top of home, welcome questions, quiz questions |
-| bfg_quiz_home | 8260382248 | Home, 3 positions in the quiz list |
-| bfg_quiz_start | 3023533286 | Quiz start page |
-| bfg_result | 3008055566 | Home, welcome result, quiz result |
-| bfg_content | 4017371550 | Games list and game pages, info pages that had a banner |
+| finignition.com_d1 | Display, responsive | Top of home, welcome questions, quiz questions |
+| finignition.com_d2 | Display, 300x250 | Quiz start, welcome result, quiz result, home |
+| finignition.com_d3 | Display, responsive | Home quiz list, games, info pages |
+| finignition.com_inter | Web interstitial and game manual interstitial | Link clicks and click rules |
+| finignition.com_reward | Rewarded (web) | Claim and watch-ad buttons |
 
-Interstitial and rewarded ads use the Ad Placement API (no unit code) and need H5 Games Ads approval.
-Anchor ads are switched on in AdSense under Auto ads. Local previews ask for test ads only.
+Without access to the game manual interstitial format, "interstitial on every click" cannot be done:
+only the standard web interstitial appears. Local previews request Google's sample ad units.
 
 ## Needs a real server before launch
 

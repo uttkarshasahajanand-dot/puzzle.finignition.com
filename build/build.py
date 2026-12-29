@@ -86,22 +86,20 @@ def rebrand(t):
 
 DROP_SCRIPTS = ("AW-17257662048", "loadAdSense", "window.adBreak = window.adBreak ||", "loadAnalytics",
                 "firebase-messaging-sw", "window.adsenseClientId")
-PUB = "ca-pub-3425709319024255"
-# name: (slot id, fixed 300x250?)
-AD_UNITS = {"bfg_quiz_home": ("8260382248", False), "bfg_quiz_start": ("3023533286", True),
-            "bfg_top": ("6947300571", False), "bfg_result": ("3008055566", True),
-            "bfg_content": ("4017371550", False)}
-LOADER = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=%s"\n'
-          '     crossorigin="anonymous" data-ad-frequency-hint="30s"></script>\n' % PUB)
+ADS_TXT_PUB = "pub-7818268382247641"
+# Ad Manager display units: name: fixed 300x250?
+AD_UNITS = {"bfg_quiz_home": False, "bfg_quiz_start": True, "bfg_top": False, "bfg_result": True,
+            "bfg_content": False}
+LOADER = '<script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" crossorigin="anonymous"></script>\n'
 OLD_SLOT = re.compile(r'<div class="google-ad-container[^"]*"[^>]*>.*?</label>\s*</div>\s*</div>', re.S)
 
 
 def unit(name):
-    slot, fixed = AD_UNITS[name]
-    style = 'style="display:inline-block;width:300px;height:250px"' if fixed else 'style="display:block"'
-    extra = "" if fixed else '\n     data-ad-format="auto"\n     data-full-width-responsive="true"'
-    return (f'<div class="bfg-ad" style="width:100%;margin:12px auto;text-align:center">\n<!-- {name} -->\n'
-            f'<ins class="adsbygoogle"\n     {style}\n     data-ad-client="{PUB}"\n     data-ad-slot="{slot}"{extra}></ins>\n'
+    if AD_UNITS[name]:
+        box = f'<div data-gam-unit="{name}" data-gam-fixed style="display:inline-block;width:300px;height:250px"></div>'
+    else:
+        box = f'<div data-gam-unit="{name}" style="display:block;min-height:50px"></div>'
+    return (f'<div class="bfg-ad" style="width:100%;margin:12px auto;text-align:center">\n<!-- {name} -->\n{box}\n'
             '<div style="letter-spacing:3px;color:rgba(100,116,139,.6);font:400 9px Arial,sans-serif">ADVERTISEMENT</div>\n</div>')
 
 
@@ -165,6 +163,8 @@ def clean(t):
     t = re.sub(r'data-ad-client="[^"]*"', 'data-ad-client=""', t)
     t = re.sub(r'data-ad-slot="[^"]*"', 'data-ad-slot=""', t)
     t = t.replace("ca-pub-3550495048419194", "")
+    t = re.sub(r'<link rel="(?:preconnect|dns-prefetch)" href="(?:https:)?//(?:pagead2|tpc)\.googlesyndication\.com"[^>]*>', "", t)
+    t = re.sub(r'<script src="[^"]*performance-core\.js[^"]*"[^>]*></script>', "", t)
     t = t.replace("<head>", "<head>\n" + HEAD_SCRIPTS, 1)
     t = rebrand(t)
     return re.sub(r'href="(?:https://%s)?/oauth/google"' % re.escape(DOMAIN),
@@ -253,11 +253,12 @@ write("data/quiz-cards.json", json.dumps({"html": clean(more_html).replace('<hea
 for f in glob.glob(os.path.join(HERE, "js/*.js")):
     shutil.copy(f, os.path.join(OUT, "js", os.path.basename(f)))
 for f in glob.glob(os.path.join(OUT, "**/*"), recursive=True):
-    own = os.path.basename(f) in ("mock-api.js", "ads.js", "site-config.js")
+    own = os.path.basename(f) in ("mock-api.js", "ads.js", "site-config.js", "game-interstitial-ads.min.js")
     if os.path.isfile(f) and f.endswith((".js", ".css")) and "bootstrap" not in f and not own:
         t = read(f).replace("ca-pub-3550495048419194", "")
         write(os.path.relpath(f, OUT), rebrand(t))
-write("ads.txt", "google.com, %s, DIRECT, f08c47fec0942fa0\n" % PUB.replace("ca-", ""))
+write("ads.txt", "google.com, %s, DIRECT, f08c47fec0942fa0\n" % ADS_TXT_PUB)
+os.remove(os.path.join(OUT, "js/performance-core.js"))
 
 # ---------------------------------------------------------------- images
 for f in glob.glob(os.path.join(OUT, "img/categories/*.webp")):
