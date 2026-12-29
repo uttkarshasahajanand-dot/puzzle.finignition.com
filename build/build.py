@@ -256,6 +256,7 @@ for f in glob.glob(os.path.join(OUT, "**/*"), recursive=True):
     own = os.path.basename(f) in ("mock-api.js", "ads.js", "site-config.js", "game-interstitial-ads.min.js")
     if os.path.isfile(f) and f.endswith((".js", ".css")) and "bootstrap" not in f and not own:
         t = read(f).replace("ca-pub-3550495048419194", "")
+        t = t.replace("w=f>1&&(f-1)%5==0", "w=f>1")  # rewarded-ad popup after every answer, not every 5th
         write(os.path.relpath(f, OUT), rebrand(t))
 write("ads.txt", "google.com, %s, DIRECT, f08c47fec0942fa0\n" % ADS_TXT_PUB)
 os.remove(os.path.join(OUT, "js/performance-core.js"))

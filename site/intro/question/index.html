@@ -1663,7 +1663,14 @@
 
                         if (utmMobile) {
                             // rewarded ad straight away, then question 2
-                            window.BFG_ADS.rewarded('intro_q1_reward', goToNextQuestion);
+                            window.BFG_ADS.rewarded('intro_q1_reward', (viewed) => {
+                                // no full view, no coins for this question
+                                if (!viewed) {
+                                    totalCoins -= perQuestionCoins;
+                                    localStorage.setItem('intro_total_coins', totalCoins);
+                                }
+                                goToNextQuestion();
+                            });
                         } else {
                             setTimeout(() => showClaimModal('Question 1 completed!', true, goToNextQuestion), 600);
                         }

@@ -78,7 +78,10 @@
     if (o.type === "reward") rewardedBreak(o);
     else interstitialBreak(o);
   };
-  window.BFG_GAM = { interstitialReady: function () { return !!gameReady; } };
+  window.BFG_GAM = {
+    interstitialReady: function () { return !!gameReady; },
+    busy: function () { return !!(reward || gameBreak); }   // an ad is loading or showing
+  };
 
   googletag.cmd.push(function () {
     var ads = googletag.pubads();
@@ -239,7 +242,7 @@
   var CLICKABLE = 'a[href], button, input[type="submit"], input[type="button"], [role="button"], [onclick], [data-bs-toggle], .header-menu-icon';
   var NOT_COUNTED = '#rewardAdConsentModal, #rewardAdStatusModal, #introQuickStart, #introWonCoinsModal, ' +
     '#introWrongAnswerModal, #earnFreeCoinsBtn, #homeEarnFreeCoinsBtn, #quizResultBonusBtn, #watchAdForHintBtn, ' +
-    '#quizContinueAdBtn, .btn-close, [data-bs-dismiss]';
+    '#quizContinueModal, .answer-btn, .answer-btn-compact, .btn-close, [data-bs-dismiss]';
   var busy = false;
 
   function adFor(count) {
@@ -253,7 +256,7 @@
     var el = e.target.closest(CLICKABLE);
     if (!el || e.target.closest(NOT_COUNTED)) return;
     function hold() { e.preventDefault(); e.stopImmediatePropagation(); }
-    if (busy) return hold();
+    if (busy || window.BFG_GAM.busy()) return hold();
 
     var count = (parseInt(store.getItem("bfg_clicks"), 10) || 0) + 1;
     store.setItem("bfg_clicks", String(count));
@@ -287,7 +290,7 @@
     window.addEventListener("load", function () {
       setTimeout(function show() {
         if (store.getItem("bfg_load_ad")) return;
-        if (busy || document.querySelector(".modal.show")) return void setTimeout(show, 1000);
+        if (busy || window.BFG_GAM.busy() || document.querySelector(".modal.show")) return void setTimeout(show, 1000);
         store.setItem("bfg_load_ad", "1");
         busy = true;
         watchAdsPopup("pageload-reward", function () { busy = false; });
